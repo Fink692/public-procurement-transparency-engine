@@ -60,17 +60,20 @@ class EdgeIn(BaseModel):
     confidence: float = Field(ge=0, le=1)
 
 
-def demo_releases() -> dict[str, Any]:
+def demo_releases(jurisdiction: str, buyer_name: str, supplier_name: str, multiplier: int) -> dict[str, Any]:
     """A deterministic local OCDS package for trying the product end to end."""
     releases = []
-    for number, value in enumerate((120000, 121000, 119500), start=1):
-        releases.append({"ocid": f"ocds-demo-road-{number}", "id": f"demo-release-{number}",
-            "buyer": {"id": "demo-city", "name": "Demo City Procurement"},
-            "tender": {"title": "Road resurfacing", "value": {"amount": 100000, "currency": "CAD"}, "tenderPeriod": {"startDate": f"2025-0{number}-01T00:00:00Z"}},
-            "parties": [{"id": "example-roads", "name": "Example Roads Ltd."}],
-            "bids": {"details": [{"tenderers": [{"id": "example-roads"}], "value": {"amount": value, "currency": "CAD"}}]},
-            "awards": [{"id": f"demo-award-{number}", "suppliers": [{"id": "example-roads"}], "value": {"amount": value, "currency": "CAD"}}],
-            "contracts": [{"id": f"demo-contract-{number}", "awardID": f"demo-award-{number}", "title": "Road resurfacing", "value": {"amount": value, "currency": "CAD"}, "dateSigned": f"2025-0{number}-15T00:00:00Z"}]})
+    for number, value in enumerate((120000, 121000, 119500, 280000, 340000), start=1):
+        value *= multiplier
+        winning_supplier = supplier_name if number < 4 else f"{jurisdiction}-open-market"
+        title = "Road resurfacing" if number < 4 else "Water treatment equipment"
+        releases.append({"ocid": f"ocds-{jurisdiction}-{number}", "id": f"{jurisdiction}-release-{number}",
+            "buyer": {"id": jurisdiction, "name": buyer_name},
+            "tender": {"title": title, "value": {"amount": value * .82, "currency": "CAD"}, "tenderPeriod": {"startDate": f"2025-0{number}-01T00:00:00Z"}},
+            "parties": [{"id": winning_supplier, "name": winning_supplier.replace("-", " ").title()}],
+            "bids": {"details": [{"tenderers": [{"id": winning_supplier}], "value": {"amount": value, "currency": "CAD"}}]},
+            "awards": [{"id": f"{jurisdiction}-award-{number}", "suppliers": [{"id": winning_supplier}], "value": {"amount": value, "currency": "CAD"}}],
+            "contracts": [{"id": f"{jurisdiction}-contract-{number}", "awardID": f"{jurisdiction}-award-{number}", "title": title, "value": {"amount": value, "currency": "CAD"}, "dateSigned": f"2025-0{number}-15T00:00:00Z"}]})
     return {"version": "1.1", "releases": releases}
 
 
@@ -120,17 +123,20 @@ def upload(data: UploadIn, db: Session = Depends(get_db)):
 @app.post("/demo/bootstrap", dependencies=[Depends(auth)])
 def bootstrap_demo(db: Session = Depends(get_db)):
     """Create a clearly labelled local demo dataset; it never contacts external systems."""
-    publisher = db.scalar(select(Publisher).where(Publisher.jurisdiction == "demo-city"))
-    if not publisher:
-        publisher = Publisher(name="Demo City Procurement", jurisdiction="demo-city", ocid_prefix="ocds-demo")
-        db.add(publisher); db.commit(); db.refresh(publisher)
-    raw = store_payload(db, publisher.id, demo_releases(), "local://demo/bootstrap")
-    job = db.scalar(select(IngestionJob).where(IngestionJob.raw_payload_id == raw.id))
-    if not job:
-        job = IngestionJob(publisher_id=publisher.id, raw_payload_id=raw.id)
-        db.add(job); db.commit(); db.refresh(job); process_job(db, job.id)
-    score_publisher(db, publisher.id)
-    return {"publisher_id": publisher.id, "job_id": job.id, "message": "Demo data loaded. Findings are simulated review leads."}
+    dataset = [("demo-city", "Demo City Procurement", "example-roads", 1), ("demo-province", "Demo Provincial Works", "northern-infrastructure", 8), ("demo-health", "Demo Health Authority", "care-systems", 15)]
+    publisher_ids = []
+    for jurisdiction, name, supplier, multiplier in dataset:
+        publisher = db.scalar(select(Publisher).where(Publisher.jurisdiction == jurisdiction))
+        if not publisher:
+            publisher = Publisher(name=name, jurisdiction=jurisdiction, ocid_prefix="ocds-demo")
+            db.add(publisher); db.commit(); db.refresh(publisher)
+        raw = store_payload(db, publisher.id, demo_releases(jurisdiction, name, supplier, multiplier), "local://demo/bootstrap")
+        job = db.scalar(select(IngestionJob).where(IngestionJob.raw_payload_id == raw.id))
+        if not job:
+            job = IngestionJob(publisher_id=publisher.id, raw_payload_id=raw.id)
+            db.add(job); db.commit(); db.refresh(job); process_job(db, job.id)
+        score_publisher(db, publisher.id); publisher_ids.append(publisher.id)
+    return {"publisher_ids": publisher_ids, "message": "Three demo public bodies and their spending records are loaded. Findings are simulated review leads."}
 
 
 @app.get("/ingestions", dependencies=[Depends(auth)])
@@ -155,6 +161,17 @@ def finding(finding_id: str, db: Session = Depends(get_db)):
     result = db.get(Finding, finding_id)
     if not result: raise HTTPException(404, "finding not found")
     return result
+
+
+@app.get("/findings/{finding_id}/evidence", dependencies=[Depends(auth)])
+def finding_evidence(finding_id: str, db: Session = Depends(get_db)):
+    result = db.get(Finding, finding_id)
+    if not result: raise HTTPException(404, "finding not found")
+    records = db.scalars(select(ProcurementRecord).where(ProcurementRecord.id.in_(result.source_records))).all()
+    entities = db.scalars(select(Entity).where(Entity.id.in_(result.affected_entity_ids))).all()
+    contracts = db.scalars(select(Contract).where(Contract.record_id.in_(result.source_records))).all()
+    return {"finding": result, "records": records, "entities": entities, "contracts": contracts,
+            "review_note": "This evidence supports analyst review only. It does not establish corruption or wrongdoing."}
 
 
 @app.patch("/findings/{finding_id}", dependencies=[Depends(auth)])
@@ -203,3 +220,16 @@ def concentration(publisher_id: str, db: Session = Depends(get_db)):
     for c in contracts:
         if c.supplier_id: values[c.supplier_id] = values.get(c.supplier_id, 0) + (c.value or 0)
     return {"total_contract_value": total, "supplier_shares": [{"supplier_id": k, "value": v, "share": v / total if total else 0} for k, v in values.items()]}
+
+
+@app.get("/summaries/overview", dependencies=[Depends(auth)])
+def overview(publisher_id: str | None = None, db: Session = Depends(get_db)):
+    query = select(Contract)
+    if publisher_id: query = query.where(Contract.publisher_id == publisher_id)
+    contracts = db.scalars(query).all()
+    total = sum(contract.value or 0 for contract in contracts)
+    supplier_spend: dict[str, float] = {}
+    for contract in contracts:
+        if contract.supplier_id: supplier_spend[contract.supplier_id] = supplier_spend.get(contract.supplier_id, 0) + (contract.value or 0)
+    return {"total_spend": total, "contract_count": len(contracts), "supplier_count": len(supplier_spend),
+            "top_supplier_share": max(supplier_spend.values(), default=0) / total if total else 0}
