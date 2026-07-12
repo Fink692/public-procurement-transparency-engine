@@ -1,0 +1,23 @@
+name: Risk rule proposal
+description: Propose an explainable procurement review signal.
+labels: [rule-proposal]
+body:
+  - type: textarea
+    id: pattern
+    attributes:
+      label: Pattern to detect
+      description: Describe the procurement pattern, not an allegation about a person or organization.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence the rule should return
+    validations:
+      required: true
+  - type: textarea
+    id: false-positives
+    attributes:
+      label: Likely false positives and safeguards
+    validations:
+      required: true

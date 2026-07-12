@@ -1,0 +1,42 @@
+import os
+os.environ["DATABASE_URL"] = "sqlite:///./test.db"
+os.environ["INGEST_SYNCHRONOUS"] = "true"
+os.environ["API_KEY"] = "test-key"
+
+from fastapi.testclient import TestClient
+from app.database import Base, engine
+from app.main import app
+
+
+def setup_function():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+
+
+def release(ocid, supplier, title="Road resurfacing", value=100, bid_count=1, amendment=False):
+    contracts = [{"id": f"c-{ocid}", "awardID": f"a-{ocid}", "title": title, "value": {"amount": value}, "amendments": [{"date": "2025-01-01"}] if amendment else []}]
+    details = [{"tenderers": [{"id": supplier}], "value": {"amount": value}}]
+    if bid_count > 1: details.append({"tenderers": [{"id": "competitor"}], "value": {"amount": value + 1}})
+    return {"ocid": ocid, "id": f"r-{ocid}", "buyer": {"id": "buyer", "name": "City"},
+            "tender": {"title": title, "value": {"amount": 80}, "tenderPeriod": {"startDate": "2024-01-01T00:00:00Z"}},
+            "parties": [{"id": supplier, "name": supplier}, {"id": "competitor", "name": "Competitor"}],
+            "bids": {"details": details}, "awards": [{"id": f"a-{ocid}", "suppliers": [{"id": supplier}]}], "contracts": contracts}
+
+
+def test_ingestion_is_idempotent_and_flags_repeated_single_bid_awards():
+    with TestClient(app) as client:
+        headers = {"X-API-Key": "test-key"}
+        publisher = client.post("/publishers", json={"name": "City", "jurisdiction": "city"}, headers=headers).json()
+        payload = {"releases": [release(f"ocds-{i}", "winner") for i in range(3)]}
+        response = client.post("/ingestions/upload", json={"publisher_id": publisher["id"], "payload": payload}, headers=headers)
+        assert response.status_code == 200
+        again = client.post("/ingestions/upload", json={"publisher_id": publisher["id"], "payload": payload}, headers=headers).json()
+        assert again["deduplicated"] is True
+        result = client.get("/findings", headers=headers).json()["items"]
+        assert any(x["rule_id"] == "single_bid_repeat" for x in result)
+        assert all("corrupt" not in str(x["evidence"]).lower() for x in result)
+
+
+def test_api_key_is_required():
+    with TestClient(app) as client:
+        assert client.get("/publishers").status_code == 422
