@@ -43,6 +43,15 @@ def test_api_key_is_required():
         assert client.get("/publishers").status_code == 422
 
 
+def test_dashboard_is_not_cached_and_contains_evidence_dialog():
+    with TestClient(app) as client:
+        response = client.get("/dashboard/")
+        assert response.status_code == 200
+        assert response.headers["cache-control"].startswith("no-store")
+        assert 'id="evidenceOverlay"' in response.text
+        assert 'data-finding-id' in response.text
+
+
 def test_demo_bootstrap_loads_a_review_lead():
     with TestClient(app) as client:
         headers = {"X-API-Key": "test-key"}

@@ -7,7 +7,7 @@ import httpx
 import html
 import re
 from typing import Any
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from prometheus_client import Counter, make_asgi_app
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
@@ -29,9 +29,18 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Public Procurement Transparency Engine", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Public Procurement Transparency Engine", version="0.2.0", lifespan=lifespan)
 app.mount("/metrics", make_asgi_app())
 app.mount("/dashboard", StaticFiles(directory="app/static", html=True), name="dashboard")
+
+
+@app.middleware("http")
+async def dashboard_cache_control(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/dashboard"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 
 def auth(x_api_key: str = Header(...)):
