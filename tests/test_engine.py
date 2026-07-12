@@ -49,6 +49,12 @@ def test_demo_bootstrap_loads_a_review_lead():
         assert client.post("/demo/bootstrap", headers=headers).status_code == 200
         findings = client.get("/findings", headers=headers).json()["items"]
         assert any(item["rule_id"] == "single_bid_repeat" for item in findings)
+        overview = client.get("/summaries/spending-by-publisher", headers=headers)
+        assert overview.status_code == 200
+        assert len(overview.json()) == 3
+        evidence = client.get(f"/findings/{findings[0]['id']}/evidence", headers=headers).json()
+        assert evidence["publisher"]["name"]
+        assert "does not establish" in evidence["review_note"]
 
 
 def test_federal_contract_csv_maps_to_a_provenanced_ocds_subset():

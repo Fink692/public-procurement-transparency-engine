@@ -215,7 +215,8 @@ def finding_evidence(finding_id: str, db: Session = Depends(get_db)):
     records = db.scalars(select(ProcurementRecord).where(ProcurementRecord.id.in_(result.source_records))).all()
     entities = db.scalars(select(Entity).where(Entity.id.in_(result.affected_entity_ids))).all()
     contracts = db.scalars(select(Contract).where(Contract.record_id.in_(result.source_records))).all()
-    return {"finding": result, "records": records, "entities": entities, "contracts": contracts,
+    publisher = db.get(Publisher, result.publisher_id)
+    return {"finding": result, "publisher": publisher, "records": records, "entities": entities, "contracts": contracts,
             "review_note": "This evidence supports analyst review only. It does not establish corruption or wrongdoing."}
 
 
@@ -278,3 +279,19 @@ def overview(publisher_id: str | None = None, db: Session = Depends(get_db)):
         if contract.supplier_id: supplier_spend[contract.supplier_id] = supplier_spend.get(contract.supplier_id, 0) + (contract.value or 0)
     return {"total_spend": total, "contract_count": len(contracts), "supplier_count": len(supplier_spend),
             "top_supplier_share": max(supplier_spend.values(), default=0) / total if total else 0}
+
+
+@app.get("/summaries/spending-by-publisher", dependencies=[Depends(auth)])
+def spending_by_publisher(db: Session = Depends(get_db)):
+    publishers = {publisher.id: publisher for publisher in db.scalars(select(Publisher)).all()}
+    grouped: dict[str, dict[str, Any]] = {}
+    for contract in db.scalars(select(Contract)).all():
+        item = grouped.setdefault(contract.publisher_id, {"spend": 0.0, "contract_count": 0})
+        item["spend"] += contract.value or 0
+        item["contract_count"] += 1
+    results = []
+    for publisher_id, values in grouped.items():
+        publisher = publishers.get(publisher_id)
+        results.append({"publisher_id": publisher_id, "publisher_name": publisher.name if publisher else publisher_id,
+                        "jurisdiction": publisher.jurisdiction if publisher else None, **values})
+    return sorted(results, key=lambda item: item["spend"], reverse=True)
