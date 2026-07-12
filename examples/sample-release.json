@@ -1,0 +1,11 @@
+{
+  "releases": [{
+    "ocid": "ocds-demo-001", "id": "ocds-demo-001-release-1",
+    "buyer": {"id": "demo-city", "name": "Demo City"},
+    "tender": {"title": "Road resurfacing", "description": "Resurface Main Street", "value": {"amount": 100000, "currency": "CAD"}, "tenderPeriod": {"startDate": "2025-01-01T00:00:00Z"}},
+    "parties": [{"id": "example-roads", "name": "Example Roads Ltd."}],
+    "bids": {"details": [{"tenderers": [{"id": "example-roads"}], "value": {"amount": 120000, "currency": "CAD"}}]},
+    "awards": [{"id": "award-001", "suppliers": [{"id": "example-roads"}], "value": {"amount": 120000, "currency": "CAD"}}],
+    "contracts": [{"id": "contract-001", "awardID": "award-001", "title": "Road resurfacing", "value": {"amount": 120000, "currency": "CAD"}, "dateSigned": "2025-02-01T00:00:00Z"}]
+  }]
+}

@@ -7,8 +7,9 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from prometheus_client import Counter, make_asgi_app
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
+from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.database import Base, engine, get_db
 from app.ingestion import process_job, releases_from, store_payload
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Public Procurement Transparency Engine", version="0.1.0", lifespan=lifespan)
 app.mount("/metrics", make_asgi_app())
+app.mount("/dashboard", StaticFiles(directory="app/static", html=True), name="dashboard")
 
 
 def auth(x_api_key: str = Header(...)):
@@ -60,6 +62,16 @@ class EdgeIn(BaseModel):
 
 @app.get("/health")
 def health(): return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready(db: Session = Depends(get_db)):
+    """Readiness probe: confirms the database can accept a query."""
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(503, "database unavailable") from exc
+    return {"status": "ready", "environment": settings.environment}
 
 
 @app.post("/publishers", dependencies=[Depends(auth)])
