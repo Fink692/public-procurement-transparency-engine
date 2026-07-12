@@ -149,7 +149,7 @@ def federal_contract_releases(csv_text: str, limit: int = 1000) -> list[dict]:
     for row in list(csv.DictReader(StringIO(csv_text.lstrip("\ufeff"))))[:limit]:
         reference = row.get("reference_number") or row.get("contract_number")
         vendor = row.get("vendor_name")
-        buyer = row.get("buyer_name") or row.get("owner_org_title") or row.get("contracting_entity")
+        buyer = row.get("buyer_name") or row.get("owner_org_title") or row.get("contracting_entity") or row.get("owner_org")
         if not reference or not vendor or not buyer:
             continue
         try:

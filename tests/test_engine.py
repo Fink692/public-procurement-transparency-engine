@@ -5,7 +5,7 @@ os.environ["API_KEY"] = "test-key"
 
 from fastapi.testclient import TestClient
 from app.database import Base, engine
-from app.main import app
+from app.main import app, retrieve_official_csv
 from app.ingestion import federal_contract_releases
 
 
@@ -57,3 +57,16 @@ def test_federal_contract_csv_maps_to_a_provenanced_ocds_subset():
     assert release["ocid"] == "canada-federal-C-1"
     assert release["buyer"]["name"] == "Example Department"
     assert release["contracts"][0]["value"]["amount"] == 12345.67
+
+
+def test_official_csv_redirect_page_is_resolved(monkeypatch):
+    class Response:
+        def __init__(self, text): self.text = text
+        def raise_for_status(self): pass
+    calls = []
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return Response('<title>Redirecting...</title><a href="https://official.example/contracts.csv?sig=abc&amp;x=1">CSV</a>') if len(calls) == 1 else Response('reference_number,vendor_name,buyer_name\nC-1,V,B')
+    monkeypatch.setattr("app.main.httpx.get", fake_get)
+    assert retrieve_official_csv("https://portal.example/contracts") == "reference_number,vendor_name,buyer_name\nC-1,V,B"
+    assert calls[1] == "https://official.example/contracts.csv?sig=abc&x=1"

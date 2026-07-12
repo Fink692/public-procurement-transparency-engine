@@ -4,6 +4,8 @@ from datetime import datetime
 import hashlib
 import hmac
 import httpx
+import html
+import re
 from typing import Any
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from prometheus_client import Counter, make_asgi_app
@@ -62,6 +64,21 @@ class EdgeIn(BaseModel):
 
 
 FEDERAL_CONTRACTS_CSV = "https://open.canada.ca/data/dataset/d8f85d91-7dec-4fd1-8055-483b77225d8b/resource/7f9b18ca-f627-4852-93d5-69adeb9437d6/download/load-contracts-2020-10-01.csv"
+
+
+def retrieve_official_csv(url: str) -> str:
+    response = httpx.get(url, timeout=60, follow_redirects=True)
+    response.raise_for_status()
+    text = response.text
+    # Open Canada can return a signed Blob URL in a small HTML redirect page.
+    if "<title>Redirecting" in text[:500]:
+        match = re.search(r'href="([^"]+\.csv[^\"]*)"', text, flags=re.IGNORECASE)
+        if not match:
+            raise ValueError("Official source redirect did not contain a CSV URL")
+        response = httpx.get(html.unescape(match.group(1)), timeout=60, follow_redirects=True)
+        response.raise_for_status()
+        text = response.text
+    return text
 
 
 def demo_releases(jurisdiction: str, buyer_name: str, supplier_name: str, multiplier: int) -> dict[str, Any]:
@@ -151,11 +168,10 @@ def import_federal_contracts(limit: int = Query(1000, ge=1, le=10000), db: Sessi
         publisher = Publisher(name="Government of Canada — Proactive Contract Disclosure", jurisdiction="canada-federal", ocid_prefix="ca-federal", feed_url=FEDERAL_CONTRACTS_CSV, polling_schedule="manual")
         db.add(publisher); db.commit(); db.refresh(publisher)
     try:
-        response = httpx.get(FEDERAL_CONTRACTS_CSV, timeout=60, follow_redirects=True)
-        response.raise_for_status()
-    except httpx.HTTPError as exc:
+        csv_text = retrieve_official_csv(FEDERAL_CONTRACTS_CSV)
+    except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(502, "Unable to retrieve the official federal contracts feed") from exc
-    payload = {"version": "canada-federal-contracts-v1", "releases": federal_contract_releases(response.text, limit)}
+    payload = {"version": "canada-federal-contracts-v1", "releases": federal_contract_releases(csv_text, limit)}
     if not payload["releases"]:
         raise HTTPException(422, "The official source returned no usable contract records")
     raw = store_payload(db, publisher.id, payload, FEDERAL_CONTRACTS_CSV)
