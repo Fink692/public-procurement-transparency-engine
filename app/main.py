@@ -60,6 +60,20 @@ class EdgeIn(BaseModel):
     confidence: float = Field(ge=0, le=1)
 
 
+def demo_releases() -> dict[str, Any]:
+    """A deterministic local OCDS package for trying the product end to end."""
+    releases = []
+    for number, value in enumerate((120000, 121000, 119500), start=1):
+        releases.append({"ocid": f"ocds-demo-road-{number}", "id": f"demo-release-{number}",
+            "buyer": {"id": "demo-city", "name": "Demo City Procurement"},
+            "tender": {"title": "Road resurfacing", "value": {"amount": 100000, "currency": "CAD"}, "tenderPeriod": {"startDate": f"2025-0{number}-01T00:00:00Z"}},
+            "parties": [{"id": "example-roads", "name": "Example Roads Ltd."}],
+            "bids": {"details": [{"tenderers": [{"id": "example-roads"}], "value": {"amount": value, "currency": "CAD"}}]},
+            "awards": [{"id": f"demo-award-{number}", "suppliers": [{"id": "example-roads"}], "value": {"amount": value, "currency": "CAD"}}],
+            "contracts": [{"id": f"demo-contract-{number}", "awardID": f"demo-award-{number}", "title": "Road resurfacing", "value": {"amount": value, "currency": "CAD"}, "dateSigned": f"2025-0{number}-15T00:00:00Z"}]})
+    return {"version": "1.1", "releases": releases}
+
+
 @app.get("/health")
 def health(): return {"status": "ok"}
 
@@ -101,6 +115,22 @@ def upload(data: UploadIn, db: Session = Depends(get_db)):
     else:
         process_ingestion.delay(job.id)
     return {"job_id": job.id, "status": "queued", "deduplicated": False}
+
+
+@app.post("/demo/bootstrap", dependencies=[Depends(auth)])
+def bootstrap_demo(db: Session = Depends(get_db)):
+    """Create a clearly labelled local demo dataset; it never contacts external systems."""
+    publisher = db.scalar(select(Publisher).where(Publisher.jurisdiction == "demo-city"))
+    if not publisher:
+        publisher = Publisher(name="Demo City Procurement", jurisdiction="demo-city", ocid_prefix="ocds-demo")
+        db.add(publisher); db.commit(); db.refresh(publisher)
+    raw = store_payload(db, publisher.id, demo_releases(), "local://demo/bootstrap")
+    job = db.scalar(select(IngestionJob).where(IngestionJob.raw_payload_id == raw.id))
+    if not job:
+        job = IngestionJob(publisher_id=publisher.id, raw_payload_id=raw.id)
+        db.add(job); db.commit(); db.refresh(job); process_job(db, job.id)
+    score_publisher(db, publisher.id)
+    return {"publisher_id": publisher.id, "job_id": job.id, "message": "Demo data loaded. Findings are simulated review leads."}
 
 
 @app.get("/ingestions", dependencies=[Depends(auth)])

@@ -40,3 +40,11 @@ def test_ingestion_is_idempotent_and_flags_repeated_single_bid_awards():
 def test_api_key_is_required():
     with TestClient(app) as client:
         assert client.get("/publishers").status_code == 422
+
+
+def test_demo_bootstrap_loads_a_review_lead():
+    with TestClient(app) as client:
+        headers = {"X-API-Key": "test-key"}
+        assert client.post("/demo/bootstrap", headers=headers).status_code == 200
+        findings = client.get("/findings", headers=headers).json()["items"]
+        assert any(item["rule_id"] == "single_bid_repeat" for item in findings)
