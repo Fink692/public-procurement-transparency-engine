@@ -6,6 +6,7 @@ os.environ["API_KEY"] = "test-key"
 from fastapi.testclient import TestClient
 from app.database import Base, engine
 from app.main import app
+from app.ingestion import federal_contract_releases
 
 
 def setup_function():
@@ -48,3 +49,11 @@ def test_demo_bootstrap_loads_a_review_lead():
         assert client.post("/demo/bootstrap", headers=headers).status_code == 200
         findings = client.get("/findings", headers=headers).json()["items"]
         assert any(item["rule_id"] == "single_bid_repeat" for item in findings)
+
+
+def test_federal_contract_csv_maps_to_a_provenanced_ocds_subset():
+    csv_text = "reference_number,vendor_name,buyer_name,contract_date,description_en,contract_value,commodity_type\nC-1,Example Supplier,Example Department,2025-01-02,Data services,12345.67,S\n"
+    release = federal_contract_releases(csv_text)[0]
+    assert release["ocid"] == "canada-federal-C-1"
+    assert release["buyer"]["name"] == "Example Department"
+    assert release["contracts"][0]["value"]["amount"] == 12345.67

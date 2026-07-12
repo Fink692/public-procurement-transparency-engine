@@ -11,7 +11,7 @@
 
 **Governments spend trillions. This engine helps analysts ask better questions about how.**
 
-[Quick start](#quick-start) · [Dashboard](#analyst-dashboard) · [How it works](#how-it-works) · [Risk signals](#risk-signals) · [API](#api) · [Deploy](DEPLOYMENT.md)
+[Quick start](#quick-start) · [Dashboard](#analyst-dashboard) · [Canada sources](CANADA_SOURCES.md) · [How it works](#how-it-works) · [Risk signals](#risk-signals) · [API](#api) · [Deploy](DEPLOYMENT.md)
 
 </div>
 

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 import hashlib
 import hmac
+import httpx
 from typing import Any
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from prometheus_client import Counter, make_asgi_app
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.database import Base, engine, get_db
-from app.ingestion import process_job, releases_from, store_payload
+from app.ingestion import federal_contract_releases, process_job, releases_from, store_payload
 from app.models import Contract, Entity, Finding, GraphEdge, IngestionJob, ProcurementRecord, Publisher
 from app.rules import score_publisher
 from app.tasks import process_ingestion
@@ -58,6 +59,9 @@ class EdgeIn(BaseModel):
     provider: str
     source_reference: str
     confidence: float = Field(ge=0, le=1)
+
+
+FEDERAL_CONTRACTS_CSV = "https://open.canada.ca/data/dataset/d8f85d91-7dec-4fd1-8055-483b77225d8b/resource/7f9b18ca-f627-4852-93d5-69adeb9437d6/download/load-contracts-2020-10-01.csv"
 
 
 def demo_releases(jurisdiction: str, buyer_name: str, supplier_name: str, multiplier: int) -> dict[str, Any]:
@@ -137,6 +141,31 @@ def bootstrap_demo(db: Session = Depends(get_db)):
             db.add(job); db.commit(); db.refresh(job); process_job(db, job.id)
         score_publisher(db, publisher.id); publisher_ids.append(publisher.id)
     return {"publisher_ids": publisher_ids, "message": "Three demo public bodies and their spending records are loaded. Findings are simulated review leads."}
+
+
+@app.post("/sources/canada/federal-contracts/import", dependencies=[Depends(auth)])
+def import_federal_contracts(limit: int = Query(1000, ge=1, le=10000), db: Session = Depends(get_db)):
+    """Import a bounded sample from Canada's official proactive contract disclosure CSV."""
+    publisher = db.scalar(select(Publisher).where(Publisher.jurisdiction == "canada-federal"))
+    if not publisher:
+        publisher = Publisher(name="Government of Canada — Proactive Contract Disclosure", jurisdiction="canada-federal", ocid_prefix="ca-federal", feed_url=FEDERAL_CONTRACTS_CSV, polling_schedule="manual")
+        db.add(publisher); db.commit(); db.refresh(publisher)
+    try:
+        response = httpx.get(FEDERAL_CONTRACTS_CSV, timeout=60, follow_redirects=True)
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise HTTPException(502, "Unable to retrieve the official federal contracts feed") from exc
+    payload = {"version": "canada-federal-contracts-v1", "releases": federal_contract_releases(response.text, limit)}
+    if not payload["releases"]:
+        raise HTTPException(422, "The official source returned no usable contract records")
+    raw = store_payload(db, publisher.id, payload, FEDERAL_CONTRACTS_CSV)
+    job = db.scalar(select(IngestionJob).where(IngestionJob.raw_payload_id == raw.id))
+    if not job:
+        job = IngestionJob(publisher_id=publisher.id, raw_payload_id=raw.id)
+        db.add(job); db.commit(); db.refresh(job); process_job(db, job.id)
+    score_publisher(db, publisher.id)
+    return {"publisher_id": publisher.id, "job_id": job.id, "imported_releases": len(payload["releases"]),
+            "source_url": FEDERAL_CONTRACTS_CSV, "notice": "Federal disclosure data is unaudited and should be verified with the reporting entity."}
 
 
 @app.get("/ingestions", dependencies=[Depends(auth)])

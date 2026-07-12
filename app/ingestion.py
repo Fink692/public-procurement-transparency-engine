@@ -2,6 +2,8 @@
 from __future__ import annotations
 import hashlib
 import json
+import csv
+from io import StringIO
 from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -135,3 +137,33 @@ def process_job(db: Session, job_id: str) -> None:
         job.status = "dead_letter" if job.attempts >= 3 else "failed"; job.error = str(exc)
         db.commit()
         raise
+
+
+def federal_contract_releases(csv_text: str, limit: int = 1000) -> list[dict]:
+    """Map Canada's official proactive-disclosure CSV into the engine's OCDS subset.
+
+    The original columns are retained in the raw payload; this mapping only creates
+    the common buyer/supplier/award/contract fields needed for transparent analysis.
+    """
+    releases = []
+    for row in list(csv.DictReader(StringIO(csv_text.lstrip("\ufeff"))))[:limit]:
+        reference = row.get("reference_number") or row.get("contract_number")
+        vendor = row.get("vendor_name")
+        buyer = row.get("buyer_name") or row.get("owner_org_title") or row.get("contracting_entity")
+        if not reference or not vendor or not buyer:
+            continue
+        try:
+            value = float((row.get("contract_value") or "0").replace(",", ""))
+        except ValueError:
+            value = 0
+        release_id = f"canada-federal-{reference}"
+        releases.append({"ocid": release_id, "id": release_id, "buyer": {"id": buyer, "name": buyer},
+            "tender": {"title": row.get("description_en") or "Federal contract", "description": row.get("description_en"),
+                       "mainProcurementCategory": row.get("commodity_type"), "value": {"amount": value, "currency": "CAD"},
+                       "tenderPeriod": {"startDate": row.get("contract_date")}},
+            "parties": [{"id": vendor, "name": vendor}],
+            "awards": [{"id": reference, "suppliers": [{"id": vendor}], "value": {"amount": value, "currency": "CAD"}}],
+            "contracts": [{"id": reference, "awardID": reference, "title": row.get("description_en") or "Federal contract",
+                           "value": {"amount": value, "currency": "CAD"}, "dateSigned": row.get("contract_date")}],
+        })
+    return releases
