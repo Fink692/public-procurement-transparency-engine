@@ -11,7 +11,7 @@ Thanks for helping make public procurement easier to inspect.
 ## Local workflow
 
 ```sh
-python3.10 -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q
 ```
