@@ -130,7 +130,7 @@ All analyst endpoints require an `X-API-Key` header.
 ## Development
 
 ```sh
-python3.10 -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q
 ```
