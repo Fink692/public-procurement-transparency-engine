@@ -11,7 +11,7 @@
 
 **Governments spend trillions. This engine helps analysts ask better questions about how.**
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Risk signals](#risk-signals) · [API](#api) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) · [Dashboard](#analyst-dashboard) · [Canada sources](CANADA_SOURCES.md) · [How it works](#how-it-works) · [Risk signals](#risk-signals) · [API](#api) · [Deploy](DEPLOYMENT.md)
 
 </div>
 
@@ -78,6 +78,10 @@ This starts the API, ingestion worker, scheduler, PostgreSQL, Redis, and a MinIO
 | Metrics | [localhost:8000/metrics](http://localhost:8000/metrics) |
 | MinIO console | [localhost:9001](http://localhost:9001) |
 
+### Analyst dashboard
+
+Open [localhost:8000/dashboard](http://localhost:8000/dashboard), enter an analyst API key, and review the latest evidence-backed leads. The dashboard is intentionally lightweight: it makes the existing API usable immediately without replacing an investigation workflow.
+
 ### 2. Register a publisher
 
 ```sh
@@ -104,6 +108,8 @@ curl -X POST http://localhost:8000/ingestions/upload \
 ```
 
 For a synchronous local demo, set `INGEST_SYNCHRONOUS=true` in `.env`. Production-style deployments enqueue the job for the worker.
+
+Try the included payload with `examples/sample-release.json`, then use the [deployment guide](DEPLOYMENT.md) before exposing the service publicly.
 
 ## API
 

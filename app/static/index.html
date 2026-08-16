@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f5f7">
+  <title>ClearSpend — Public procurement intelligence</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f5f7;
+      --surface: rgba(255,255,255,.82);
+      --surface-solid: #fff;
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --subtle: #86868b;
+      --line: rgba(0,0,0,.08);
+      --blue: #0071e3;
+      --blue-hover: #0077ed;
+      --orange: #c93400;
+      --red: #b42318;
+      --green: #14804a;
+      --shadow: 0 12px 42px rgba(0,0,0,.07);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .nav { position: sticky; top: 0; z-index: 10; height: 52px; border-bottom: 1px solid var(--line); background: rgba(250,250,252,.78); backdrop-filter: saturate(180%) blur(20px); }
+    .nav-inner { max-width: 1320px; height: 100%; margin: auto; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.02em; }
+    .mark { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg,#111,#48484a); box-shadow: inset 0 1px 1px rgba(255,255,255,.3); }
+    .nav-meta { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #34c759; box-shadow: 0 0 0 4px rgba(52,199,89,.12); }
+    main { max-width: 1320px; margin: auto; padding: 58px 28px 80px; }
+    .hero { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(360px,.85fr); gap: 56px; align-items: end; margin-bottom: 34px; }
+    .kicker { color: var(--blue); font-size: 13px; font-weight: 650; letter-spacing: .02em; }
+    h1 { margin: 10px 0 13px; max-width: 780px; font-size: clamp(42px,5vw,72px); line-height: .98; letter-spacing: -.055em; }
+    .lede { margin: 0; max-width: 720px; color: var(--muted); font-size: clamp(17px,2vw,21px); line-height: 1.4; letter-spacing: -.018em; }
+    .connection { padding: 18px; border: 1px solid rgba(0,0,0,.06); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); backdrop-filter: blur(20px); }
+    .connection-label { display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .input-row { display: flex; gap: 8px; }
+    input, select { min-width: 0; border: 1px solid rgba(0,0,0,.14); border-radius: 11px; background: rgba(255,255,255,.8); color: var(--ink); outline: none; transition: border .18s, box-shadow .18s; }
+    input { flex: 1; padding: 11px 13px; }
+    select { padding: 9px 34px 9px 12px; }
+    input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(0,113,227,.12); }
+    .button { border: 0; border-radius: 999px; padding: 10px 17px; background: var(--blue); color: #fff; font-weight: 600; transition: transform .16s, background .16s, opacity .16s; }
+    .button:hover { background: var(--blue-hover); transform: translateY(-1px); }
+    .button:disabled { opacity: .48; cursor: wait; transform: none; }
+    .button.secondary { border: 1px solid rgba(0,113,227,.18); background: rgba(0,113,227,.08); color: var(--blue); }
+    .button.quiet { padding: 8px 13px; background: #efeff4; color: #424245; }
+    .button.danger { background: #fff1f0; color: var(--red); }
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    #message { min-height: 20px; margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin: 26px 0; }
+    .metric, .panel { border: 1px solid rgba(0,0,0,.055); background: var(--surface); box-shadow: 0 8px 32px rgba(0,0,0,.045); backdrop-filter: blur(18px); }
+    .metric { min-height: 138px; padding: 22px; border-radius: var(--radius); }
+    .metric-label { color: var(--muted); font-size: 13px; }
+    .metric strong { display: block; margin-top: 18px; font-size: clamp(25px,3vw,38px); line-height: 1; letter-spacing: -.04em; }
+    .metric-foot { margin-top: 9px; color: var(--subtle); font-size: 12px; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 35px 0 14px; }
+    .section-head h2 { margin: 0; font-size: 28px; letter-spacing: -.035em; }
+    .section-head p { margin: 5px 0 0; color: var(--muted); }
+    .filters { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .filters input { flex: 1 1 220px; }
+    .filters select { flex: 0 1 220px; min-width: 170px; }
+    .workspace { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+    .panel { border-radius: var(--radius); overflow: hidden; }
+    .panel-top { padding: 19px 21px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+    .panel-title { font-size: 16px; font-weight: 650; letter-spacing: -.018em; }
+    .count-badge { min-width: 27px; padding: 3px 8px; border-radius: 999px; background: #f0f0f2; color: var(--muted); font-size: 12px; text-align: center; }
+    .finding { padding: 18px 21px; border-bottom: 1px solid var(--line); transition: background .15s; }
+    .finding:last-child { border: 0; }
+    .finding:hover { background: rgba(0,113,227,.025); }
+    .finding-row { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
+    .finding-main { min-width: 0; }
+    .finding-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 7px; }
+    .severity { border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 750; letter-spacing: .055em; text-transform: uppercase; }
+    .severity.high, .severity.critical { background: #fff0ed; color: var(--red); }
+    .severity.medium { background: #fff5e8; color: var(--orange); }
+    .severity.low { background: #eef8f2; color: var(--green); }
+    .score { color: var(--subtle); font-size: 12px; }
+    .finding h3 { margin: 0 0 5px; font-size: 16px; letter-spacing: -.015em; text-transform: capitalize; }
+    .finding p { margin: 0; color: var(--muted); }
+    .inspect { flex: 0 0 auto; border: 0; border-radius: 999px; padding: 8px 13px; background: #f0f0f2; color: var(--blue); font-weight: 600; }
+    .evidence-overlay { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: 1fr minmax(420px,680px); background: rgba(0,0,0,0); visibility: hidden; transition: background .24s ease, visibility .24s ease; }
+    .evidence-overlay.open { visibility: visible; background: rgba(0,0,0,.28); }
+    .evidence-backdrop { grid-column: 1; border: 0; background: transparent; cursor: default; }
+    .evidence-sheet { grid-column: 2; height: 100%; overflow: auto; background: rgba(255,255,255,.96); box-shadow: -22px 0 70px rgba(0,0,0,.16); backdrop-filter: saturate(180%) blur(24px); transform: translateX(100%); transition: transform .3s cubic-bezier(.22,.8,.3,1); }
+    .evidence-overlay.open .evidence-sheet { transform: translateX(0); }
+    .evidence-sheet-bar { position: sticky; top: 0; z-index: 2; min-height: 54px; padding: 9px 14px 9px 22px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(250,250,252,.88); backdrop-filter: blur(20px); }
+    .evidence-sheet-bar span { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .close-evidence { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #e8e8ed; color: #424245; font-size: 19px; line-height: 1; }
+    .close-evidence:focus-visible { outline: 3px solid rgba(0,113,227,.42); outline-offset: 2px; }
+    body.evidence-open { overflow: hidden; }
+    .evidence-body { padding: 22px; }
+    .evidence-hero { padding: 22px; color: #fff; background: linear-gradient(145deg,#1d1d1f,#3a3a3c); }
+    .evidence-hero .label { color: rgba(255,255,255,.58); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .evidence-hero h2 { margin: 7px 0 5px; font-size: 25px; letter-spacing: -.035em; text-transform: capitalize; }
+    .evidence-hero p { margin: 0; color: rgba(255,255,255,.67); }
+    .review-note { border-radius: 13px; padding: 12px 14px; background: #f5f5f7; color: var(--muted); font-size: 12px; }
+    .evidence-section { margin-top: 24px; }
+    .evidence-section h4 { margin: 0 0 9px; font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+    .calculation { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    .calculation-item { padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: #fbfbfd; }
+    .calculation-item span { display: block; color: var(--muted); font-size: 11px; text-transform: capitalize; }
+    .calculation-item strong { display: block; margin-top: 5px; overflow-wrap: anywhere; font-size: 14px; }
+    .record { padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .record:last-child { border: 0; }
+    .record-title { font-weight: 620; }
+    .record-meta { margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .review-actions { display: flex; gap: 8px; margin-top: 18px; }
+    .spending-bars { display: grid; gap: 12px; padding: 21px; }
+    .bar-row { display: grid; grid-template-columns: minmax(140px,1fr) minmax(170px,2fr) auto; gap: 14px; align-items: center; }
+    .bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 8px; border-radius: 99px; background: #ececf0; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,#0071e3,#64b5f6); }
+    .bar-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .empty { padding: 54px 25px; color: var(--muted); text-align: center; }
+    .empty-icon { width: 46px; height: 46px; display: grid; place-items: center; margin: 0 auto 13px; border-radius: 14px; background: #f0f0f2; font-size: 21px; }
+    .skeleton { height: 78px; margin: 14px 21px; border-radius: 13px; background: linear-gradient(90deg,#f1f1f3 25%,#fafafa 45%,#f1f1f3 65%); background-size: 300% 100%; animation: shimmer 1.4s infinite; }
+    @keyframes shimmer { to { background-position: -150% 0; } }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 30; max-width: 410px; padding: 13px 16px; border-radius: 14px; color: #fff; background: rgba(29,29,31,.92); box-shadow: 0 12px 36px rgba(0,0,0,.22); backdrop-filter: blur(18px); transform: translateY(20px); opacity: 0; pointer-events: none; transition: .22s ease; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    @media (max-width: 980px) { .hero { grid-template-columns: 1fr; gap: 25px; } .metrics { grid-template-columns: 1fr 1fr; } .section-head { display: block; } .filters { justify-content: flex-start; margin-top: 13px; } }
+    @media (max-width: 700px) { .evidence-overlay { grid-template-columns: 1fr; padding-top: 28px; } .evidence-backdrop { position: absolute; inset: 0; } .evidence-sheet { position: relative; grid-column: 1; border-radius: 24px 24px 0 0; transform: translateY(100%); } .evidence-overlay.open .evidence-sheet { transform: translateY(0); } }
+    @media (max-width: 640px) { .nav-inner, main { padding-left: 16px; padding-right: 16px; } main { padding-top: 35px; } h1 { font-size: 43px; } .metrics { gap: 9px; } .metric { min-height: 122px; padding: 16px; } .metric strong { font-size: 25px; } .section-head { display: block; } .filters { justify-content: flex-start; margin-top: 13px; } .filters input, .filters select { width: 100%; } .bar-row { grid-template-columns: 1fr auto; } .bar-track { grid-column: 1 / -1; grid-row: 2; } }
+  </style>
+</head>
+<body>
+  <nav class="nav"><div class="nav-inner"><div class="brand"><div class="mark" aria-hidden="true">◇</div><span>ClearSpend</span></div><div class="nav-meta"><span class="live-dot"></span><span id="navStatus">Local workspace</span></div></div></nav>
+  <main>
+    <section class="hero">
+      <div><div class="kicker">Canada public procurement</div><h1>Clarity for every public dollar.</h1><p class="lede">Explore official contract disclosures, surface patterns worth reviewing, and trace every lead back to its evidence.</p></div>
+      <div class="connection">
+        <div class="connection-label"><span>Analyst connection</span><span id="connectionState">Not connected</span></div>
+        <div class="input-row"><input id="apiKey" type="password" autocomplete="current-password" placeholder="Enter API key" aria-label="API key"><button id="connectButton" class="button" type="button">Connect</button></div>
+        <div class="action-row"><button id="importButton" class="button secondary" type="button">Import federal data</button><button id="demoButton" class="button quiet" type="button">Load sample data</button></div>
+        <div id="message" role="status"></div>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="Spending overview">
+      <div class="metric"><div class="metric-label">Observed contract value</div><strong id="spend">—</strong><div class="metric-foot">Across the selected scope</div></div>
+      <div class="metric"><div class="metric-label">Contracts</div><strong id="contracts">—</strong><div class="metric-foot">Normalized source records</div></div>
+      <div class="metric"><div class="metric-label">Suppliers</div><strong id="suppliers">—</strong><div class="metric-foot">Distinct awarded vendors</div></div>
+      <div class="metric"><div class="metric-label">Largest supplier share</div><strong id="concentration">—</strong><div class="metric-foot">Concentration indicator</div></div>
+    </section>
+
+    <section>
+      <div class="section-head"><div><h2>Spending by public body</h2><p>Relative contract value in the current dataset.</p></div></div>
+      <div class="panel"><div id="spendingBars" class="empty"><div class="empty-icon">↗</div>Connect to view spending distribution.</div></div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div><h2>Review workspace</h2><p id="scope">Connect to explore evidence-backed leads.</p></div>
+        <div class="filters"><input id="search" type="search" placeholder="Search findings" aria-label="Search findings"><select id="publisher" aria-label="Public body"><option value="">All public bodies</option></select><select id="statusFilter" aria-label="Finding status"><option value="open">Open</option><option value="reviewed">Reviewed</option><option value="dismissed">Dismissed</option><option value="">All statuses</option></select></div>
+      </div>
+      <div class="workspace">
+        <div class="panel"><div class="panel-top"><span class="panel-title">Prioritized leads</span><span id="findingCount" class="count-badge">0</span></div><div id="findings"><div class="empty"><div class="empty-icon">⌁</div>No findings loaded.</div></div></div>
+      </div>
+    </section>
+  </main>
+  <div id="evidenceOverlay" class="evidence-overlay" hidden aria-hidden="true">
+    <button class="evidence-backdrop" type="button" aria-label="Close evidence" data-close-evidence></button>
+    <aside class="evidence-sheet" role="dialog" aria-modal="true" aria-labelledby="evidenceDialogTitle">
+      <div class="evidence-sheet-bar"><span id="evidenceDialogTitle">Finding evidence</span><button id="closeEvidence" class="close-evidence" type="button" aria-label="Close evidence" data-close-evidence>×</button></div>
+      <div id="evidence"><div class="empty"><div class="empty-icon">◎</div>Select a lead to inspect the calculation, source records, parties, and contracts.</div></div>
+    </aside>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const state = { findings: [], publishers: [], selectedFinding: null };
+    let evidenceCloseTimer = null;
+    const money = value => new Intl.NumberFormat('en-CA', { style:'currency', currency:'CAD', maximumFractionDigits:0 }).format(value || 0);
+    const compactMoney = value => new Intl.NumberFormat('en-CA', { style:'currency', currency:'CAD', notation:'compact', maximumFractionDigits:1 }).format(value || 0);
+    const escapeHtml = value => { const node = document.createElement('div'); node.textContent = value ?? ''; return node.innerHTML; };
+    const titleCase = value => String(value || '').replaceAll('_',' ').replace(/\b\w/g, letter => letter.toUpperCase());
+    const formatEvidenceValue = value => typeof value === 'number' ? (value > 0 && value < 1 ? `${Math.round(value * 100)}%` : value.toLocaleString('en-CA')) : String(value);
+
+    function setBusy(button, busy, label) { button.disabled = busy; if (label) button.textContent = busy ? label : button.dataset.label; }
+    function showToast(text) { const toast = $('toast'); toast.textContent = text; toast.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 3400); }
+    function setMessage(text, isError=false) { $('message').textContent = text; $('message').style.color = isError ? 'var(--red)' : 'var(--muted)'; }
+
+    function openEvidence() {
+      const overlay = $('evidenceOverlay');
+      if (evidenceCloseTimer) { clearTimeout(evidenceCloseTimer); evidenceCloseTimer = null; }
+      overlay.hidden = false; overlay.setAttribute('aria-hidden','false'); document.body.classList.add('evidence-open');
+      requestAnimationFrame(() => { overlay.classList.add('open'); $('closeEvidence').focus(); });
+    }
+    function closeEvidence() {
+      const overlay = $('evidenceOverlay');
+      if (evidenceCloseTimer) clearTimeout(evidenceCloseTimer);
+      overlay.classList.remove('open'); overlay.setAttribute('aria-hidden','true'); document.body.classList.remove('evidence-open');
+      evidenceCloseTimer = setTimeout(() => { overlay.hidden = true; evidenceCloseTimer = null; }, 300);
+    }
+
+    async function api(path, options={}) {
+      const key = $('apiKey').value.trim();
+      const response = await fetch(path, { ...options, headers: { 'X-API-Key': key, ...(options.headers || {}) } });
+      if (!response.ok) { let detail = ''; try { detail = (await response.json()).detail; } catch (_) {} throw new Error(response.status === 401 ? 'That API key was not accepted.' : detail || `Request failed (${response.status}).`); }
+      return response.json();
+    }
+
+    function syncPublisherOptions(publishers) {
+      const select = $('publisher'); const selected = select.value;
+      select.innerHTML = '<option value="">All public bodies</option>' + publishers.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
+      if (publishers.some(item => item.id === selected)) select.value = selected;
+    }
+
+    function renderMetrics(summary) {
+      $('spend').textContent = compactMoney(summary.total_spend);
+      $('spend').title = money(summary.total_spend);
+      $('contracts').textContent = summary.contract_count.toLocaleString('en-CA');
+      $('suppliers').textContent = summary.supplier_count.toLocaleString('en-CA');
+      $('concentration').textContent = `${Math.round(summary.top_supplier_share * 100)}%`;
+    }
+
+    function renderSpendingBars(items) {
+      const max = Math.max(...items.map(item => item.spend), 0);
+      $('spendingBars').className = 'spending-bars';
+      $('spendingBars').innerHTML = items.length ? items.slice(0,8).map(item => `<div class="bar-row"><div class="bar-name" title="${escapeHtml(item.publisher_name)}">${escapeHtml(item.publisher_name)}</div><div class="bar-track"><div class="bar-fill" style="width:${max ? Math.max(3,item.spend/max*100) : 0}%"></div></div><div class="bar-value">${compactMoney(item.spend)} · ${item.contract_count}</div></div>`).join('') : '<div class="empty">No contract spending is available yet.</div>';
+    }
+
+    function filteredFindings() {
+      const term = $('search').value.trim().toLowerCase();
+      return state.findings.filter(item => !term || `${item.rule_id} ${item.severity} ${item.evidence?.message || ''}`.toLowerCase().includes(term));
+    }
+
+    function renderFindings() {
+      const items = filteredFindings(); $('findingCount').textContent = items.length;
+      $('findings').innerHTML = items.length ? items.map(item => `<article class="finding"><div class="finding-row"><div class="finding-main"><div class="finding-meta"><span class="severity ${escapeHtml(item.severity)}">${escapeHtml(item.severity)}</span><span class="score">Risk score ${Math.round(item.risk_score)} · ${item.source_records.length} source record${item.source_records.length === 1 ? '' : 's'}</span></div><h3>${escapeHtml(titleCase(item.rule_id))}</h3><p>${escapeHtml(item.evidence?.message || 'Supporting evidence is available.')}</p></div><button class="inspect" type="button" data-finding-id="${escapeHtml(item.id)}">View evidence</button></div></article>`).join('') : '<div class="empty"><div class="empty-icon">✓</div>No findings match this view.</div>';
+    }
+
+    function renderEvidence(data) {
+      const finding = data.finding; state.selectedFinding = finding.id;
+      const calculation = Object.entries(finding.evidence || {}).filter(([key]) => key !== 'message').map(([key,value]) => `<div class="calculation-item"><span>${escapeHtml(titleCase(key))}</span><strong>${escapeHtml(formatEvidenceValue(value))}</strong></div>`).join('');
+      const records = data.records.map(item => `<div class="record"><div class="record-title">${escapeHtml(item.title || item.ocid)}</div><div class="record-meta">${escapeHtml(item.ocid)} · Tender ${money(item.tender_value)}</div></div>`).join('');
+      const entities = data.entities.map(item => `<div class="record"><div class="record-title">${escapeHtml(item.name)}</div><div class="record-meta">${escapeHtml(titleCase(item.entity_type))} · ${escapeHtml(item.external_id)}</div></div>`).join('');
+      const contracts = data.contracts.map(item => `<div class="record"><div class="record-title">${escapeHtml(item.title || item.external_id)}</div><div class="record-meta">${money(item.value)} · ${escapeHtml(item.external_id)}</div></div>`).join('');
+      $('evidence').innerHTML = `<div class="evidence-hero"><div class="label">${escapeHtml(data.publisher?.name || 'Public procurement')}</div><h2>${escapeHtml(titleCase(finding.rule_id))}</h2><p>${escapeHtml(finding.evidence?.message || 'Evidence-backed review lead')}</p></div><div class="evidence-body"><div class="review-note">${escapeHtml(data.review_note)}</div><div class="evidence-section"><h4>Rule calculation</h4><div class="calculation">${calculation || '<div class="record-meta">No additional calculation values.</div>'}</div></div><div class="evidence-section"><h4>Source procurement records</h4>${records || '<div class="record-meta">No record details available.</div>'}</div><div class="evidence-section"><h4>Affected parties</h4>${entities || '<div class="record-meta">No entity details available.</div>'}</div><div class="evidence-section"><h4>Linked contracts</h4>${contracts || '<div class="record-meta">No contract details available.</div>'}</div><div class="review-actions"><button class="button secondary" type="button" data-review-status="reviewed">Mark reviewed</button><button class="button danger" type="button" data-review-status="dismissed">Dismiss lead</button></div></div>`;
+    }
+
+    async function refresh() {
+      const connectButton = $('connectButton'); setBusy(connectButton, true, 'Connecting…'); setMessage('Loading the investigation workspace…');
+      try {
+        const publisherId = $('publisher').value; const status = $('statusFilter').value;
+        const overviewQuery = publisherId ? `?publisher_id=${encodeURIComponent(publisherId)}` : '';
+        const findingParams = new URLSearchParams({ limit:'100' }); if (publisherId) findingParams.set('publisher_id',publisherId); if (status) findingParams.set('status',status);
+        const [summary, findings, publishers, spending] = await Promise.all([api('/summaries/overview'+overviewQuery), api('/findings?'+findingParams), api('/publishers'), api('/summaries/spending-by-publisher')]);
+        sessionStorage.setItem('clearspend_api_key', $('apiKey').value.trim()); state.findings = findings.items; state.publishers = publishers;
+        syncPublisherOptions(publishers); renderMetrics(summary); renderSpendingBars(publisherId ? spending.filter(item => item.publisher_id === publisherId) : spending); renderFindings();
+        $('scope').textContent = `${findings.items.length} ${status || ''} review lead${findings.items.length === 1 ? '' : 's'} across ${publisherId ? 'the selected public body' : `${publishers.length} public bodies`}.`;
+        $('connectionState').textContent = 'Connected'; $('connectionState').style.color = 'var(--green)'; $('navStatus').textContent = 'Data connected'; setMessage('Workspace is up to date.');
+      } catch (error) { $('connectionState').textContent = 'Not connected'; $('connectionState').style.color = 'var(--red)'; setMessage(error.message,true); }
+      finally { setBusy(connectButton,false,'Connecting…'); }
+    }
+
+    async function inspectFinding(id) { openEvidence(); $('evidence').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>'; try { renderEvidence(await api(`/findings/${id}/evidence`)); } catch (error) { $('evidence').innerHTML = `<div class="empty"><div class="empty-icon">!</div>${escapeHtml(error.message)}</div>`; } }
+    async function updateFinding(status) { if (!state.selectedFinding) return; try { await api(`/findings/${state.selectedFinding}?status=${encodeURIComponent(status)}`, { method:'PATCH' }); showToast(status === 'reviewed' ? 'Finding marked as reviewed.' : 'Finding dismissed.'); state.selectedFinding = null; closeEvidence(); await refresh(); } catch (error) { showToast(error.message); } }
+    async function importFederal() { const button = $('importButton'); setBusy(button,true,'Importing…'); setMessage('Retrieving and normalizing official Government of Canada contract disclosures…'); try { const result = await api('/sources/canada/federal-contracts/import?limit=1000',{method:'POST'}); showToast(`Imported ${result.imported_releases.toLocaleString('en-CA')} federal contract records.`); await refresh(); } catch (error) { setMessage(error.message,true); } finally { setBusy(button,false,'Importing…'); } }
+    async function loadDemo() { const button = $('demoButton'); setBusy(button,true,'Loading…'); try { const result = await api('/demo/bootstrap',{method:'POST'}); showToast(result.message); await refresh(); } catch (error) { setMessage(error.message,true); } finally { setBusy(button,false,'Loading…'); } }
+
+    $('connectButton').dataset.label = 'Connect'; $('importButton').dataset.label = 'Import federal data'; $('demoButton').dataset.label = 'Load sample data';
+    $('connectButton').addEventListener('click',refresh); $('importButton').addEventListener('click',importFederal); $('demoButton').addEventListener('click',loadDemo);
+    $('publisher').addEventListener('change',refresh); $('statusFilter').addEventListener('change',refresh); $('search').addEventListener('input',renderFindings);
+    $('apiKey').addEventListener('keydown',event => { if (event.key === 'Enter') refresh(); });
+    $('findings').addEventListener('click',event => { const button = event.target.closest('[data-finding-id]'); if (button) inspectFinding(button.dataset.findingId); });
+    $('evidence').addEventListener('click',event => { const button = event.target.closest('[data-review-status]'); if (button) updateFinding(button.dataset.reviewStatus); });
+    $('evidenceOverlay').addEventListener('click',event => { if (event.target.closest('[data-close-evidence]')) closeEvidence(); });
+    document.addEventListener('keydown',event => { if (event.key === 'Escape' && !$('evidenceOverlay').hidden) closeEvidence(); });
+    const savedKey = sessionStorage.getItem('clearspend_api_key'); if (savedKey) { $('apiKey').value = savedKey; refresh(); }
+  </script>
+</body>
+</html>
