@@ -1,34 +1,8 @@
-<div align="center">
-
 # Public Procurement Transparency Engine
 
-### Explainable procurement intelligence for public-interest review
+A Python/FastAPI service that ingests Open Contracting Data Standard records, preserves their source trail, and computes deterministic procurement signals for analyst review.
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![OCDS](https://img.shields.io/badge/Data-OCDS-5D2E8C)](https://standard.open-contracting.org/)
-
-**Governments spend trillions. This engine helps analysts ask better questions about how.**
-
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Risk signals](#risk-signals) · [API](#api) · [Contributing](CONTRIBUTING.md)
-
-</div>
-
----
-
-## What it does
-
-The Public Procurement Transparency Engine ingests [Open Contracting Data Standard (OCDS)](https://standard.open-contracting.org/) data, preserves a verifiable source trail, and computes deterministic graph-based signals for analyst review.
-
-> [!IMPORTANT]
-> A finding is a **review lead**, not an allegation. Every signal links back to the records and relationships that produced it. The API never labels a person or organization as corrupt.
-
-| Built for | Deliberately avoids |
-| --- | --- |
-| Auditors, journalists, civil-society groups, and procurement analysts | Opaque “AI scores” or unsupported accusations |
-| Multiple OCDS publishers and jurisdictions | Cross-jurisdiction identity merging by default |
-| Evidence-led screening and reproducible investigations | Black-box risk classification |
+**Status: early backend MVP.** A finding is a review lead, not an allegation. Signals link to the records and relationships that produced them.
 
 ## How it works
 
